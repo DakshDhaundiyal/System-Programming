@@ -18,6 +18,9 @@ std::string tokenTypeToString(TokenType t) {
         case TokenType::OPERATOR:   return "OPERATOR";
         case TokenType::LPAREN:     return "DELIMITER";
         case TokenType::RPAREN:     return "DELIMITER";
+        case TokenType::LBRACKET:   return "DELIMITER";
+        case TokenType::RBRACKET:   return "DELIMITER";
+        case TokenType::COMMA:      return "DELIMITER";
         case TokenType::EQUALS:     return "DELIMITER";
         case TokenType::NEWLINE:    return "NEWLINE";
         case TokenType::COMMENT:    return "COMMENT";

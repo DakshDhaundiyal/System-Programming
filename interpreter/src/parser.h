@@ -46,7 +46,11 @@ private:
     ASTNodePtr parsePrintStatement();
     ASTNodePtr parseIfStatement();
     ASTNodePtr parseWhileStatement();
-    std::vector<ASTNodePtr> parseBlock(const std::string& terminator1, const std::string& terminator2 = "");
+    ASTNodePtr parseForStatement();
+    ASTNodePtr parseFuncDefStatement();
+    ASTNodePtr parseReturnStatement();
+    ASTNodePtr parseCallStatement();
+    std::vector<ASTNodePtr> parseBlock(const std::vector<std::string>& terminators);
 
     // Expression precedence
     ASTNodePtr parseExpression();
@@ -57,5 +61,8 @@ private:
     ASTNodePtr parseArithmetic();
     ASTNodePtr parseTerm();
     ASTNodePtr parseUnary();
+    ASTNodePtr parsePostfix();
     ASTNodePtr parseFactor();
+
+    static std::string decodeStringEscapes(const std::string& raw);
 };

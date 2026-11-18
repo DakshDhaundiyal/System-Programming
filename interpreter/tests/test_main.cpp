@@ -1,6 +1,8 @@
+#include "macro.h"
 #include "lexer.h"
 #include "parser.h"
 #include "semantic.h"
+#include "ir.h"
 #include "interpreter.h"
 #include <iostream>
 #include <cassert>
@@ -398,6 +400,309 @@ int main() {
         auto r = runSource("SET x = 42\nSET x = \"hello\"\nPRINT x\n");
         ASSERT(r.runtimeOk);
         ASSERT_EQ(r.output[0], "hello");
+    });
+
+    // ==================== V2.0 MACRO PREPROCESSOR TESTS ====================
+    std::cout << "\n--- Macro Preprocessor Tests ---" << std::endl;
+
+    runTest("macro_definition_and_expansion", []() {
+        std::string src =
+            "MACRO PRINT_SUM(a, b)\n"
+            "  PRINT (a) + (b)\n"
+            "MEND\n"
+            "PRINT_SUM(10, 25)\n";
+        MacroPreprocessor mp;
+        std::string expanded = mp.process(src);
+        ASSERT(!mp.hasErrors());
+        ASSERT(mp.getMNT().size() == 1);
+        ASSERT_EQ(mp.getMNT()[0].name, "PRINT_SUM");
+        ASSERT(mp.getMDT().size() == 2); // body + MEND
+        ASSERT(mp.getALA().size() == 1);
+        auto r = runSource(expanded);
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "35");
+    });
+
+    runTest("macro_nested_expansion", []() {
+        std::string src =
+            "MACRO INC(v)\n"
+            "  SET v = v + 1\n"
+            "MEND\n"
+            "MACRO INC2(v)\n"
+            "  INC(v)\n"
+            "  INC(v)\n"
+            "MEND\n"
+            "SET x = 5\n"
+            "INC2(x)\n"
+            "PRINT x\n";
+        MacroPreprocessor mp;
+        std::string expanded = mp.process(src);
+        ASSERT(!mp.hasErrors());
+        auto r = runSource(expanded);
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "7");
+    });
+
+    runTest("macro_unclosed_error", []() {
+        MacroPreprocessor mp;
+        mp.process("MACRO FOO(x)\n  PRINT x\n");
+        ASSERT(mp.hasErrors());
+        ASSERT_EQ(mp.getErrors()[0].type, "unclosed_macro");
+    });
+
+    runTest("macro_arg_mismatch", []() {
+        MacroPreprocessor mp;
+        mp.process("MACRO ADD(a, b)\n  PRINT a + b\nMEND\nADD(1)\n");
+        ASSERT(mp.hasErrors());
+        ASSERT_EQ(mp.getErrors()[0].type, "macro_arg_mismatch");
+    });
+
+    // ==================== V2.0 FUNCTIONS & SCOPES TESTS ====================
+    std::cout << "\n--- Functions & Scopes Tests ---" << std::endl;
+
+    runTest("func_basic_and_return", []() {
+        auto r = runSource(
+            "FUNC add(a, b)\n"
+            "  RETURN a + b\n"
+            "END\n"
+            "PRINT add(15, 27)\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "42");
+    });
+
+    runTest("func_recursion_factorial", []() {
+        auto r = runSource(
+            "FUNC fact(n)\n"
+            "  IF n <= 1\n"
+            "    RETURN 1\n"
+            "  END\n"
+            "  RETURN n * fact(n - 1)\n"
+            "END\n"
+            "PRINT fact(6)\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "720");
+    });
+
+    runTest("func_recursion_fibonacci", []() {
+        auto r = runSource(
+            "FUNC fib(n)\n"
+            "  IF n <= 1\n"
+            "    RETURN n\n"
+            "  END\n"
+            "  RETURN fib(n - 1) + fib(n - 2)\n"
+            "END\n"
+            "PRINT fib(8)\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "21");
+    });
+
+    runTest("func_local_scope_isolation", []() {
+        auto r = runSource(
+            "SET x = 100\n"
+            "FUNC test()\n"
+            "  SET x = 5\n"
+            "  RETURN x\n"
+            "END\n"
+            "PRINT test()\n"
+            "PRINT x\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "5");
+        ASSERT_EQ(r.output[1], "100");
+    });
+
+    // ==================== V2.0 CONTROL FLOW TESTS ====================
+    std::cout << "\n--- Control Flow (ELIF, FOR, BREAK, CONTINUE) Tests ---" << std::endl;
+
+    runTest("ctrl_elif_chain", []() {
+        auto r = runSource(
+            "SET score = 75\n"
+            "IF score >= 90\n"
+            "  PRINT \"A\"\n"
+            "ELIF score >= 80\n"
+            "  PRINT \"B\"\n"
+            "ELIF score >= 70\n"
+            "  PRINT \"C\"\n"
+            "ELSE\n"
+            "  PRINT \"F\"\n"
+            "END\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "C");
+    });
+
+    runTest("ctrl_for_loop_and_step", []() {
+        auto r = runSource(
+            "SET total = 0\n"
+            "FOR i = 2 TO 10 STEP 2\n"
+            "  SET total = total + i\n"
+            "END\n"
+            "PRINT total\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "30");
+    });
+
+    runTest("ctrl_for_loop_negative_step", []() {
+        auto r = runSource(
+            "FOR i = 3 TO 1 STEP -1\n"
+            "  PRINT i\n"
+            "END\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT(r.output.size() == 3);
+        ASSERT_EQ(r.output[0], "3");
+        ASSERT_EQ(r.output[2], "1");
+    });
+
+    runTest("ctrl_break_and_continue", []() {
+        auto r = runSource(
+            "SET sum = 0\n"
+            "FOR i = 1 TO 10\n"
+            "  IF i == 3\n"
+            "    CONTINUE\n"
+            "  END\n"
+            "  IF i == 6\n"
+            "    BREAK\n"
+            "  END\n"
+            "  SET sum = sum + i\n"
+            "END\n"
+            "PRINT sum\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "12"); // 1+2+4+5
+    });
+
+    // ==================== V2.0 ARRAYS & BUILTINS TESTS ====================
+    std::cout << "\n--- Arrays & Built-ins Tests ---" << std::endl;
+
+    runTest("array_literal_index_and_assign", []() {
+        auto r = runSource(
+            "SET nums = [10, 20, 30]\n"
+            "SET nums[1] = 99\n"
+            "PRINT nums[0]\n"
+            "PRINT nums[1]\n"
+            "PRINT LEN(nums)\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "10");
+        ASSERT_EQ(r.output[1], "99");
+        ASSERT_EQ(r.output[2], "3");
+    });
+
+    runTest("array_push_and_pop", []() {
+        auto r = runSource(
+            "SET a = [1, 2]\n"
+            "PUSH(a, 3)\n"
+            "PRINT LEN(a)\n"
+            "PRINT POP(a)\n"
+            "PRINT LEN(a)\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "3");
+        ASSERT_EQ(r.output[1], "3");
+        ASSERT_EQ(r.output[2], "2");
+    });
+
+    runTest("builtins_core_conversion_and_type", []() {
+        auto r = runSource(
+            "PRINT TYPE(3.14)\n"
+            "PRINT INT(\"123\") + 1\n"
+            "PRINT \"val=\" + STR(99)\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "float");
+        ASSERT_EQ(r.output[1], "124");
+        ASSERT_EQ(r.output[2], "val=99");
+    });
+
+    runTest("array_bubble_sort", []() {
+        auto r = runSource(
+            "SET a = [5, 2, 8, 1, 3]\n"
+            "SET n = LEN(a)\n"
+            "FOR i = 0 TO n - 2\n"
+            "  FOR j = 0 TO n - i - 2\n"
+            "    IF a[j] > a[j + 1]\n"
+            "      SET tmp = a[j]\n"
+            "      SET a[j] = a[j + 1]\n"
+            "      SET a[j + 1] = tmp\n"
+            "    END\n"
+            "  END\n"
+            "END\n"
+            "PRINT a\n"
+        );
+        ASSERT(r.runtimeOk);
+        ASSERT_EQ(r.output[0], "[1, 2, 3, 5, 8]");
+    });
+
+    // ==================== V2.0 SEMANTIC ANALYSIS TESTS ====================
+    std::cout << "\n--- Enhanced Semantic Tests ---" << std::endl;
+
+    runTest("semantic_break_outside_loop", []() {
+        auto r = runSource("BREAK\n");
+        ASSERT(!r.semanticOk);
+    });
+
+    runTest("semantic_return_outside_func", []() {
+        auto r = runSource("RETURN 5\n");
+        ASSERT(!r.semanticOk);
+    });
+
+    runTest("semantic_arity_mismatch", []() {
+        auto r = runSource("FUNC f(a, b)\n  RETURN a + b\nEND\nPRINT f(1)\n");
+        ASSERT(!r.semanticOk);
+    });
+
+    runTest("semantic_unused_var_and_unreachable_warnings", []() {
+        Lexer lex("SET unused = 10\nFUNC f()\n  RETURN 1\n  PRINT 2\nEND\nPRINT f()\n");
+        auto tokens = lex.tokenize();
+        Parser parser(tokens);
+        auto ast = parser.parse();
+        SemanticAnalyzer sem;
+        sem.analyze(ast);
+        ASSERT(!sem.hasErrors());
+        ASSERT(sem.getWarnings().size() >= 2);
+    });
+
+    // ==================== V2.0 IR / TAC & OPTIMIZATION TESTS ====================
+    std::cout << "\n--- IR / TAC & Optimization Tests ---" << std::endl;
+
+    runTest("ir_constant_folding_and_dead_temp", []() {
+        Lexer lex("SET x = 3 + 4 * 5\nSET y = x + 0\nPRINT y\n");
+        auto tokens = lex.tokenize();
+        Parser parser(tokens);
+        auto ast = parser.parse();
+        IRGenerator ir;
+        ir.generate(ast);
+        ir.optimize();
+        ASSERT(ir.getUnoptimized().size() > ir.getOptimized().size());
+        ASSERT(!ir.getOptimizationLogs().empty());
+        ASSERT(ir.getReductionPercent() > 0.0);
+    });
+
+    // ==================== V2.0 EXECUTION TRACE DEBUGGER TESTS ====================
+    std::cout << "\n--- Step-by-Step Trace Tests ---" << std::endl;
+
+    runTest("trace_records_steps_and_callstack", []() {
+        std::string src =
+            "FUNC dbl(v)\n"
+            "  RETURN v * 2\n"
+            "END\n"
+            "SET r = dbl(5)\n"
+            "PRINT r\n";
+        Lexer lex(src);
+        auto tokens = lex.tokenize();
+        Parser parser(tokens);
+        auto ast = parser.parse();
+        MiniLangInterpreter interp;
+        interp.setTraceEnabled(true);
+        interp.execute(ast);
+        ASSERT(!interp.hasErrors());
+        ASSERT(interp.getTrace().size() >= 4);
+        ASSERT(interp.getMaxCallDepth() >= 2);
     });
 
     // ==================== RESULTS ====================

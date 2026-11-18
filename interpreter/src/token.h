@@ -16,6 +16,9 @@ enum class TokenType {
     // Delimiters
     LPAREN,
     RPAREN,
+    LBRACKET,
+    RBRACKET,
+    COMMA,
     EQUALS,     // '=' (assignment)
     NEWLINE,
     // Other
@@ -37,7 +40,9 @@ struct Token {
 
 // Keywords set
 const std::unordered_set<std::string> KEYWORDS = {
-    "SET", "PRINT", "IF", "ELSE", "END", "WHILE",
+    "SET", "PRINT", "IF", "ELIF", "ELSE", "END",
+    "WHILE", "FOR", "TO", "STEP", "BREAK", "CONTINUE",
+    "FUNC", "RETURN",
     "AND", "OR", "NOT", "TRUE", "FALSE"
 };
 

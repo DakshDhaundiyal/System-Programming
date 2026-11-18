@@ -57,6 +57,13 @@ Token Lexer::scanString() {
     std::string value = "\"";
 
     while (!isAtEnd() && current() != '"' && current() != '\n') {
+        if (current() == '\\' && peek() != '\0' && peek() != '\n') {
+            value += current();
+            advance();
+            value += current();
+            advance();
+            continue;
+        }
         value += current();
         advance();
     }
@@ -194,7 +201,7 @@ std::vector<Token> Lexer::tokenize() {
             continue;
         }
 
-        // Parentheses
+        // Parentheses, Brackets & Comma
         if (c == '(') {
             tokens.push_back(makeToken(TokenType::LPAREN, "(", startLine, startCol));
             advance();
@@ -202,6 +209,21 @@ std::vector<Token> Lexer::tokenize() {
         }
         if (c == ')') {
             tokens.push_back(makeToken(TokenType::RPAREN, ")", startLine, startCol));
+            advance();
+            continue;
+        }
+        if (c == '[') {
+            tokens.push_back(makeToken(TokenType::LBRACKET, "[", startLine, startCol));
+            advance();
+            continue;
+        }
+        if (c == ']') {
+            tokens.push_back(makeToken(TokenType::RBRACKET, "]", startLine, startCol));
+            advance();
+            continue;
+        }
+        if (c == ',') {
+            tokens.push_back(makeToken(TokenType::COMMA, ",", startLine, startCol));
             advance();
             continue;
         }

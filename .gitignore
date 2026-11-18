@@ -1,5 +1,6 @@
 # Build artifacts
 interpreter/build/
+backend/dist/
 
 # Node modules
 node_modules/
@@ -8,6 +9,11 @@ frontend/node_modules/
 
 # Frontend build output
 frontend/dist/
+
+# Office temp lock files
+~$*.docx
+~$*.xlsx
+~$*.pptx
 
 # TypeScript cache
 *.tsbuildinfo

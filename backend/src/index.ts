@@ -6,68 +6,70 @@ import path from 'path';
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Path to the interpreter binary
 const INTERPRETER_PATH = path.resolve(__dirname, '../../interpreter/build/minilang.exe');
 
-// Limits
 const MAX_SOURCE_SIZE = 100 * 1024; // 100KB
-const MAX_OUTPUT_SIZE = 1 * 1024 * 1024; // 1MB
-const EXECUTION_TIMEOUT = 3000; // 3 seconds
+const MAX_OUTPUT_SIZE = 4 * 1024 * 1024; // 4MB
+const EXECUTION_TIMEOUT = 4000; // 4 seconds
 
 app.use(cors());
 app.use(express.json({ limit: '200kb' }));
 
-// Health check
+function makeErrorPayload(type: string, message: string, executionTimeMs = 0) {
+  return {
+    success: false,
+    output: [],
+    macros: null,
+    tokens: [],
+    ast: null,
+    ir: null,
+    symbols: [],
+    trace: [],
+    traceTruncated: false,
+    maxCallDepth: 1,
+    errors: [{ phase: 'api', type, message, line: 0, col: 0 }],
+    warnings: [],
+    phases: {
+      macro: 'skipped',
+      lexer: 'skipped',
+      parser: 'skipped',
+      semantic: 'skipped',
+      ir: 'skipped',
+      runtime: 'skipped',
+    },
+    executionTimeMs,
+  };
+}
+
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', interpreter: INTERPRETER_PATH });
+  res.json({ status: 'ok', version: '2.0.0', interpreter: INTERPRETER_PATH });
 });
 
-// Execute MiniLang source code
 app.post('/api/execute', (req, res) => {
   const { source } = req.body;
 
-  // Validate request
   if (typeof source !== 'string') {
-    res.status(400).json({
-      success: false,
-      output: [],
-      tokens: [],
-      ast: null,
-      symbols: [],
-      errors: [{ phase: 'api', type: 'bad_request', message: 'Missing or invalid "source" field', line: 0, col: 0 }],
-      phases: { lexer: 'skipped', parser: 'skipped', semantic: 'skipped', runtime: 'skipped' },
-      executionTimeMs: 0
-    });
+    res.status(400).json(makeErrorPayload('bad_request', 'Missing or invalid "source" field'));
     return;
   }
 
-  // Check source size
   if (Buffer.byteLength(source, 'utf8') > MAX_SOURCE_SIZE) {
-    res.status(413).json({
-      success: false,
-      output: [],
-      tokens: [],
-      ast: null,
-      symbols: [],
-      errors: [{ phase: 'api', type: 'source_too_large', message: `Source code exceeds ${MAX_SOURCE_SIZE / 1024}KB limit`, line: 0, col: 0 }],
-      phases: { lexer: 'skipped', parser: 'skipped', semantic: 'skipped', runtime: 'skipped' },
-      executionTimeMs: 0
-    });
+    res.status(413).json(
+      makeErrorPayload('source_too_large', `Source code exceeds ${MAX_SOURCE_SIZE / 1024}KB limit`)
+    );
     return;
   }
 
-  // Spawn interpreter process (no shell, fixed args)
   const child = spawn(INTERPRETER_PATH, [], {
     stdio: ['pipe', 'pipe', 'pipe'],
     shell: false,
-    timeout: EXECUTION_TIMEOUT
+    timeout: EXECUTION_TIMEOUT,
   });
 
   let stdout = '';
   let stderr = '';
   let killed = false;
 
-  // Set timeout
   const timer = setTimeout(() => {
     killed = true;
     child.kill('SIGKILL');
@@ -85,55 +87,33 @@ app.post('/api/execute', (req, res) => {
     stderr += data.toString();
   });
 
-  child.on('close', (code) => {
+  child.on('close', () => {
     clearTimeout(timer);
 
     if (killed) {
-      res.status(408).json({
-        success: false,
-        output: [],
-        tokens: [],
-        ast: null,
-        symbols: [],
-        errors: [{ phase: 'api', type: 'timeout', message: 'Execution timed out (3s limit)', line: 0, col: 0 }],
-        phases: { lexer: 'skipped', parser: 'skipped', semantic: 'skipped', runtime: 'skipped' },
-        executionTimeMs: EXECUTION_TIMEOUT
-      });
+      res.status(408).json(
+        makeErrorPayload('timeout', `Execution timed out (${EXECUTION_TIMEOUT / 1000}s limit)`, EXECUTION_TIMEOUT)
+      );
       return;
     }
 
     try {
       const result = JSON.parse(stdout);
       res.json(result);
-    } catch (e) {
-      res.status(500).json({
-        success: false,
-        output: [],
-        tokens: [],
-        ast: null,
-        symbols: [],
-        errors: [{ phase: 'api', type: 'parse_error', message: `Failed to parse interpreter output: ${stderr || 'Unknown error'}`, line: 0, col: 0 }],
-        phases: { lexer: 'skipped', parser: 'skipped', semantic: 'skipped', runtime: 'skipped' },
-        executionTimeMs: 0
-      });
+    } catch {
+      res.status(500).json(
+        makeErrorPayload('parse_error', `Failed to parse interpreter output: ${stderr || 'Unknown error'}`)
+      );
     }
   });
 
   child.on('error', (err) => {
     clearTimeout(timer);
-    res.status(500).json({
-      success: false,
-      output: [],
-      tokens: [],
-      ast: null,
-      symbols: [],
-      errors: [{ phase: 'api', type: 'spawn_error', message: `Failed to start interpreter: ${err.message}`, line: 0, col: 0 }],
-      phases: { lexer: 'skipped', parser: 'skipped', semantic: 'skipped', runtime: 'skipped' },
-      executionTimeMs: 0
-    });
+    res.status(500).json(
+      makeErrorPayload('spawn_error', `Failed to start interpreter: ${err.message}`)
+    );
   });
 
-  // Write source to stdin and close
   child.stdin.write(source);
   child.stdin.end();
 });

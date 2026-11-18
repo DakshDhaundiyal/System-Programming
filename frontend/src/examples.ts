@@ -6,116 +6,149 @@ export interface Example {
 
 export const EXAMPLES: Example[] = [
   {
-    name: '👋 Hello World',
-    description: 'Simple output',
-    code: `# Hello World in MiniLang
-PRINT "Hello, World!"
-PRINT "Welcome to MiniLang!"
-`,
-  },
-  {
-    name: '🔢 Arithmetic',
-    description: 'Math operations',
-    code: `# Arithmetic operations
-SET a = 10
-SET b = 3
-
-PRINT a + b
-PRINT a - b
-PRINT a * b
-PRINT a / b
-PRINT a % b
-
-# Float arithmetic
-SET pi = 3.14159
-SET radius = 5.0
-SET area = pi * radius * radius
-PRINT area
-`,
-  },
-  {
-    name: '🔀 Conditions',
-    description: 'IF/ELSE branching',
-    code: `# Conditional statements
-SET age = 20
-SET hasLicense = TRUE
-
-IF age >= 18 AND hasLicense
-  PRINT "You can drive!"
-ELSE
-  PRINT "You cannot drive."
+    name: '🚀 Recursion & Arrays (Fibonacci)',
+    description: 'Functions, recursion, Call Stack, FOR loop & arrays',
+    code: `# MiniLang v2.0 — Functions, Recursion & Arrays
+FUNC fib(n)
+  IF n <= 1
+    RETURN n
+  END
+  RETURN fib(n - 1) + fib(n - 2)
 END
 
-# Nested conditions
-SET score = 85
-IF score >= 90
-  PRINT "Grade: A"
-ELSE
-  IF score >= 80
-    PRINT "Grade: B"
-  ELSE
-    PRINT "Grade: C"
+SET seq = []
+FOR i = 0 TO 7
+  PUSH(seq, fib(i))
+END
+
+PRINT "Fibonacci sequence:"
+PRINT seq
+PRINT "Count: " + STR(LEN(seq))
+`,
+  },
+  {
+    name: '🧩 Macro Preprocessor (MNT / MDT / ALA)',
+    description: 'Phase 0 MACRO/MEND definitions & nested expansion',
+    code: `# Phase 0 Macro Preprocessor Demo
+MACRO PRINT_PAIR(label, val)
+  PRINT label + ": " + STR(val)
+MEND
+
+MACRO SQUARE_AND_SHOW(x)
+  SET _sq = (x) * (x)
+  PRINT_PAIR("Square", _sq)
+MEND
+
+SET base = 9
+SQUARE_AND_SHOW(base)
+SQUARE_AND_SHOW(12)
+`,
+  },
+  {
+    name: '⚡ Three-Address Code & Optimizer',
+    description: 'Constant folding, algebraic rules & dead code pruning',
+    code: `# Inspect the IR / TAC tab to see 4 optimization passes!
+SET a = 3 + 4 * 5
+SET b = (100 - 20) / 4
+SET c = a + 0
+SET d = b * 1
+SET zeroed = d * 0
+SET flag = NOT FALSE AND TRUE
+
+PRINT a
+PRINT b
+PRINT c
+PRINT d
+PRINT zeroed
+PRINT flag
+`,
+  },
+  {
+    name: '🫧 Bubble Sort (Step Debugger Demo)',
+    description: 'In-place array sorting — click Step Debug to watch!',
+    code: `# Bubble Sort — click "Step Debug" to trace swaps live
+SET arr = [42, 17, 93, 8, 25, 61]
+SET n = LEN(arr)
+PRINT "Before: " + STR(arr)
+
+FOR i = 0 TO n - 2
+  FOR j = 0 TO n - i - 2
+    IF arr[j] > arr[j + 1]
+      SET tmp = arr[j]
+      SET arr[j] = arr[j + 1]
+      SET arr[j + 1] = tmp
+    END
   END
 END
+
+PRINT "After:  " + STR(arr)
 `,
   },
   {
-    name: '🔁 Loop',
-    description: 'WHILE loop with counter',
-    code: `# Sum of 1 to 10
-SET sum = 0
-SET i = 1
-
-WHILE i <= 10
-  SET sum = sum + i
-  SET i = i + 1
+    name: '🔁 Factorial & Scoped Stack Frames',
+    description: 'Demonstrates local variable isolation & recursion stack',
+    code: `# Recursive Factorial with Scoped Symbol Table
+FUNC factorial(n)
+  IF n <= 1
+    RETURN 1
+  END
+  SET sub = factorial(n - 1)
+  RETURN n * sub
 END
 
-PRINT "Sum of 1 to 10:"
-PRINT sum
+SET result = factorial(6)
+PRINT "6! = " + STR(result)
+`,
+  },
+  {
+    name: '🔀 ELIF, FOR, BREAK & CONTINUE',
+    description: 'Prime finder + ELIF grading chain',
+    code: `# Prime numbers up to 25 using FOR & BREAK
+SET primes = []
 
-# Countdown
-SET n = 5
-WHILE n > 0
-  PRINT n
-  SET n = n - 1
+FOR n = 2 TO 25
+  SET isPrime = TRUE
+  FOR d = 2 TO n - 1
+    IF n % d == 0
+      SET isPrime = FALSE
+      BREAK
+    END
+  END
+  IF isPrime
+    PUSH(primes, n)
+  END
 END
-PRINT "Liftoff!"
-`,
-  },
-  {
-    name: '⚠️ Undefined Variable',
-    description: 'Semantic error example',
-    code: `# Using a variable that was never declared
-PRINT x
-PRINT "This won't execute"
-`,
-  },
-  {
-    name: '♾️ Infinite Loop',
-    description: 'Execution limit hit',
-    code: `# This loop never terminates
-# The interpreter will stop it after 100,000 iterations
-SET x = TRUE
-WHILE x
-  SET x = TRUE
+
+PRINT "Primes: " + STR(primes)
+
+SET score = 84
+IF score >= 90
+  PRINT "Grade: A"
+ELIF score >= 80
+  PRINT "Grade: B"
+ELSE
+  PRINT "Grade: C"
 END
 `,
   },
   {
-    name: '🔤 Lexical Error',
-    description: 'Invalid characters & malformed tokens',
-    code: `# Lexical errors - invalid characters
-SET x = 42
-PRINT @invalid
-SET y = 12abc
-PRINT "unterminated string
+    name: '💡 Semantic Warnings Demo',
+    description: 'Non-blocking unused variable & unreachable code warnings',
+    code: `# Semantic warnings are flagged without blocking execution
+SET unusedBonus = 999
+
+FUNC greet(user)
+  RETURN "Hello, " + user
+  PRINT "This line is unreachable!"
+END
+
+PRINT greet("Examiner")
 `,
   },
   {
-    name: '🏗️ Syntax Error',
-    description: 'Missing END keyword',
-    code: `# Syntax error - missing END
+    name: '⚠️ Error Recovery Demo',
+    description: 'Lexical & syntax error reporting with line jump',
+    code: `# Missing END keyword (syntax error)
 IF TRUE
   PRINT "inside if"
   IF FALSE
