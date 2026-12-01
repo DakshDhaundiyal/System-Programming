@@ -1,12 +1,14 @@
 export interface Example {
   name: string;
+  category: string;
   description: string;
   code: string;
 }
 
 export const EXAMPLES: Example[] = [
   {
-    name: '🚀 Recursion & Arrays (Fibonacci)',
+    name: 'Fibonacci & Arrays',
+    category: 'Recursion',
     description: 'Functions, recursion, Call Stack, FOR loop & arrays',
     code: `# MiniLang v2.0 — Functions, Recursion & Arrays
 FUNC fib(n)
@@ -27,8 +29,9 @@ PRINT "Count: " + STR(LEN(seq))
 `,
   },
   {
-    name: '🧩 Macro Preprocessor (MNT / MDT / ALA)',
-    description: 'Phase 0 MACRO/MEND definitions & nested expansion',
+    name: 'Macro Preprocessor (MNT / MDT / ALA)',
+    category: 'Phase 0',
+    description: 'MACRO/MEND definitions, positional parameters & expansion',
     code: `# Phase 0 Macro Preprocessor Demo
 MACRO PRINT_PAIR(label, val)
   PRINT label + ": " + STR(val)
@@ -45,9 +48,10 @@ SQUARE_AND_SHOW(12)
 `,
   },
   {
-    name: '⚡ Three-Address Code & Optimizer',
+    name: 'Three-Address Code & Optimizer',
+    category: 'IR / TAC',
     description: 'Constant folding, algebraic rules & dead code pruning',
-    code: `# Inspect the IR / TAC tab to see 4 optimization passes!
+    code: `# Inspect the Optimizer (IR) tab to see 4 optimization passes!
 SET a = 3 + 4 * 5
 SET b = (100 - 20) / 4
 SET c = a + 0
@@ -64,8 +68,9 @@ PRINT flag
 `,
   },
   {
-    name: '🫧 Bubble Sort (Step Debugger Demo)',
-    description: 'In-place array sorting — click Step Debug to watch!',
+    name: 'Bubble Sort (Step Debug)',
+    category: 'Debugger',
+    description: 'In-place array sorting — click Step Debug to watch swaps',
     code: `# Bubble Sort — click "Step Debug" to trace swaps live
 SET arr = [42, 17, 93, 8, 25, 61]
 SET n = LEN(arr)
@@ -85,8 +90,9 @@ PRINT "After:  " + STR(arr)
 `,
   },
   {
-    name: '🔁 Factorial & Scoped Stack Frames',
-    description: 'Demonstrates local variable isolation & recursion stack',
+    name: 'Factorial & Stack Frames',
+    category: 'Call Stack',
+    description: 'Demonstrates local variable isolation & recursion depth',
     code: `# Recursive Factorial with Scoped Symbol Table
 FUNC factorial(n)
   IF n <= 1
@@ -101,8 +107,9 @@ PRINT "6! = " + STR(result)
 `,
   },
   {
-    name: '🔀 ELIF, FOR, BREAK & CONTINUE',
-    description: 'Prime finder + ELIF grading chain',
+    name: 'Primes & Control Flow',
+    category: 'Control Flow',
+    description: 'Prime finder + ELIF grading chain with BREAK',
     code: `# Prime numbers up to 25 using FOR & BREAK
 SET primes = []
 
@@ -132,7 +139,8 @@ END
 `,
   },
   {
-    name: '💡 Semantic Warnings Demo',
+    name: 'Semantic Warnings',
+    category: 'Checks',
     description: 'Non-blocking unused variable & unreachable code warnings',
     code: `# Semantic warnings are flagged without blocking execution
 SET unusedBonus = 999
@@ -146,8 +154,9 @@ PRINT greet("Examiner")
 `,
   },
   {
-    name: '⚠️ Error Recovery Demo',
-    description: 'Lexical & syntax error reporting with line jump',
+    name: 'Syntax Error Recovery',
+    category: 'Diagnostics',
+    description: 'Lexical & syntax error reporting with click-to-jump line links',
     code: `# Missing END keyword (syntax error)
 IF TRUE
   PRINT "inside if"

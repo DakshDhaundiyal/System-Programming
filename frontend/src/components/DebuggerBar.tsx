@@ -1,4 +1,4 @@
-import { SkipBack, SkipForward, Play, Pause, X, Bug } from 'lucide-react';
+import { SkipBack, SkipForward, Play, Pause, X, Bug, RotateCcw } from 'lucide-react';
 import { TraceStep } from '../types';
 
 interface DebuggerBarProps {
@@ -21,83 +21,114 @@ export function DebuggerBar({
   const current = trace[stepIndex];
   if (!current) return null;
 
+  const maxIdx = Math.max(1, trace.length - 1);
+  const progressPct = trace.length <= 1 ? 100 : (stepIndex / maxIdx) * 100;
+
   return (
     <div
-      className="flex flex-wrap items-center gap-2 px-4 py-1.5 text-xs shrink-0"
+      className="flex flex-wrap items-center gap-2.5 px-4 py-2 text-xs shrink-0"
       style={{
-        background: 'rgba(6, 182, 212, 0.08)',
-        borderBottom: '1px solid rgba(6, 182, 212, 0.35)',
-        fontFamily: "'JetBrains Mono', monospace",
+        background: 'rgba(14, 165, 233, 0.08)',
+        borderBottom: '1px solid rgba(56, 189, 248, 0.3)',
       }}
     >
-      <div className="flex items-center gap-1.5 font-semibold" style={{ color: '#22d3ee' }}>
-        <Bug size={13} />
-        <span>DEBUGGER</span>
+      <div className="flex items-center gap-1.5 font-semibold shrink-0" style={{ color: 'var(--accent)' }}>
+        <Bug size={14} aria-hidden="true" />
+        <span>Time-Travel Debugger</span>
       </div>
 
       {/* Transport Controls */}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 rounded-md p-0.5" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
         <button
+          type="button"
+          onClick={() => onStepChange(0)}
+          disabled={stepIndex <= 0}
+          className="btn-tactile p-1.5 rounded disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+          title="Jump to Start"
+          aria-label="Jump to start"
+          style={{ color: 'var(--text-secondary)' }}
+        >
+          <RotateCcw size={13} />
+        </button>
+        <button
+          type="button"
           onClick={() => onStepChange(Math.max(0, stepIndex - 1))}
           disabled={stepIndex <= 0}
-          className="p-1 rounded disabled:opacity-30 hover:bg-white/10"
+          className="btn-tactile p-1.5 rounded disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
           title="Step Back"
+          aria-label="Step back"
           style={{ color: 'var(--text-primary)' }}
         >
           <SkipBack size={13} />
         </button>
         <button
+          type="button"
           onClick={onTogglePlay}
-          className="flex items-center gap-1 px-2 py-0.5 rounded font-semibold"
-          style={{ background: '#06b6d4', color: '#0a0a0f' }}
-          title={isPlaying ? 'Pause' : 'Auto-Play Trace'}
+          className="btn-tactile flex items-center gap-1 px-2.5 py-1 rounded font-semibold cursor-pointer"
+          style={{ background: 'var(--accent)', color: '#08101a' }}
+          title={isPlaying ? 'Pause Playback' : 'Auto-Play Execution Trace'}
         >
           {isPlaying ? <Pause size={12} /> : <Play size={12} />}
-          {isPlaying ? 'Pause' : 'Play'}
+          <span>{isPlaying ? 'Pause' : 'Play'}</span>
         </button>
         <button
+          type="button"
           onClick={() => onStepChange(Math.min(trace.length - 1, stepIndex + 1))}
           disabled={stepIndex >= trace.length - 1}
-          className="p-1 rounded disabled:opacity-30 hover:bg-white/10"
+          className="btn-tactile p-1.5 rounded disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
           title="Step Forward"
+          aria-label="Step forward"
           style={{ color: 'var(--text-primary)' }}
         >
           <SkipForward size={13} />
         </button>
       </div>
 
-      {/* Scrub Slider */}
-      <input
-        type="range"
-        min={0}
-        max={Math.max(0, trace.length - 1)}
-        value={stepIndex}
-        onChange={(e) => onStepChange(Number(e.target.value))}
-        className="w-28 md:w-40 accent-cyan-400"
-      />
-      <span style={{ color: 'var(--text-secondary)' }}>
-        Step {stepIndex + 1}/{trace.length}
-      </span>
+      {/* Accessible Scrub Slider */}
+      <div className="flex items-center gap-2">
+        <label htmlFor="debug-step-slider" className="sr-only">
+          Execution step
+        </label>
+        <input
+          id="debug-step-slider"
+          type="range"
+          min={0}
+          max={Math.max(0, trace.length - 1)}
+          value={stepIndex}
+          aria-valuetext={`Step ${stepIndex + 1} of ${trace.length}, Line ${current.line}`}
+          onChange={(e) => onStepChange(Number(e.target.value))}
+          className="debug-slider w-28 sm:w-40"
+          style={{ '--slider-progress': `${progressPct}%` } as React.CSSProperties}
+        />
+        <span className="font-mono text-[11px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+          Step <strong style={{ color: 'var(--text-primary)' }}>{stepIndex + 1}</strong>/{trace.length}
+        </span>
+      </div>
 
-      {/* Current Action Detail */}
-      <span className="px-1.5 py-0.5 rounded font-semibold text-[10px]" style={{ background: 'rgba(99,102,241,0.2)', color: 'var(--accent)' }}>
-        L{current.line} · {current.action}
-      </span>
-      <span className="truncate max-w-[260px]" style={{ color: 'var(--text-primary)' }} title={current.detail}>
-        {current.detail}
-      </span>
+      {/* Plain Current Step Info */}
+      <div className="flex items-center gap-2 min-w-0">
+        <span
+          className="px-2 py-0.5 rounded font-mono font-semibold text-[11px] shrink-0"
+          style={{ background: 'var(--accent-dim)', color: 'var(--accent)' }}
+        >
+          Line {current.line}
+        </span>
+        <span className="text-xs truncate max-w-[280px] sm:max-w-[360px]" style={{ color: 'var(--text-primary)' }} title={current.detail}>
+          {current.detail}
+        </span>
+      </div>
 
-      {/* Call Stack */}
-      <div className="hidden lg:flex items-center gap-1 ml-auto">
-        <span style={{ color: 'var(--text-muted)', fontSize: '10px' }}>Stack:</span>
+      {/* Compact Call Stack */}
+      <div className="hidden xl:flex items-center gap-1 ml-auto font-mono">
+        <span className="text-[10px] mr-0.5" style={{ color: 'var(--text-muted)' }}>Stack:</span>
         {current.callStack.map((frame, i) => (
           <span key={i} className="flex items-center gap-1">
             {i > 0 && <span style={{ color: 'var(--text-muted)' }}>›</span>}
             <span
               className="px-1.5 py-0.5 rounded text-[10px]"
               style={{
-                background: i === current.callStack.length - 1 ? 'rgba(244,114,182,0.2)' : 'var(--bg-tertiary)',
-                color: i === current.callStack.length - 1 ? '#f472b6' : 'var(--text-secondary)',
+                background: i === current.callStack.length - 1 ? 'rgba(251, 113, 133, 0.18)' : 'var(--bg-tertiary)',
+                color: i === current.callStack.length - 1 ? 'var(--macro)' : 'var(--text-secondary)',
               }}
             >
               {frame}
@@ -107,12 +138,14 @@ export function DebuggerBar({
       </div>
 
       <button
+        type="button"
         onClick={onExit}
-        className="p-1 rounded hover:bg-white/10 ml-auto lg:ml-1"
+        className="btn-tactile flex items-center gap-1 px-2 py-1 rounded text-[11px] ml-auto xl:ml-2 cursor-pointer"
+        style={{ background: 'var(--bg-tertiary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
         title="Exit Debugger Mode"
-        style={{ color: 'var(--text-muted)' }}
       >
-        <X size={13} />
+        <X size={12} />
+        <span>Exit</span>
       </button>
     </div>
   );
